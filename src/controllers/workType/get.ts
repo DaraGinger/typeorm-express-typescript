@@ -1,13 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
 
-import { WorkType } from 'orm/entities/workType/WorkType';
 import { CustomError } from 'utils/response/custom-error/CustomError';
+
+import { workTypeWithRelationsQuery } from './queries';
 
 export const show = async (req: Request, res: Response, next: NextFunction) => {
   const id = req.params.id;
   try {
-    const workType = await getRepository(WorkType).findOne(id);
+    const workType = await workTypeWithRelationsQuery().where('workType.id = :id', { id }).getOne();
     if (!workType) {
       return next(new CustomError(404, 'General', `Work type with id:${id} not found.`, ['Work type not found.']));
     }

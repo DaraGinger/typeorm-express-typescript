@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToOne, OneToMany, JoinColumn } from 'typeorm';
 
+import { CompletedWork } from '../completedWorks/CompletedWork';
 import { User } from '../users/User';
 
 import { POSITIONS, PAYMENT_TYPES, Position, PaymentType } from './types';
@@ -42,4 +43,8 @@ export class Worker {
 
   @Column({ type: 'date', nullable: true })
   terminationDate: string;
+
+  // Зворотна сторона зв'язку: усі роботи, виконані цим робітником
+  @OneToMany(() => CompletedWork, (completedWork) => completedWork.worker)
+  completedWorks: CompletedWork[];
 }

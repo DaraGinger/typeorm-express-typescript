@@ -26,3 +26,6 @@ export const WORKER_FIELDS = [
   'hireDate',
   'terminationDate',
 ] as const;
+
+// Поля користувача, які віддаються разом з робітником (без пароля)
+export const USER_PUBLIC_FIELDS = ['user.id', 'user.email', 'user.username', 'user.name', 'user.role'];

@@ -13,7 +13,7 @@ export class CompletedWork {
   workerId: number;
 
   // Кожен запис належить рівно одному робітнику, а робітник може мати багато записів
-  @ManyToOne(() => Worker, { nullable: false, onDelete: 'CASCADE' })
+  @ManyToOne(() => Worker, (worker) => worker.completedWorks, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'worker_id' })
   worker: Worker;
 
@@ -21,7 +21,7 @@ export class CompletedWork {
   workTypeId: number;
 
   // Кожен запис стосується рівно одного виду робіт, а вид робіт може виконуватися багато разів
-  @ManyToOne(() => WorkType, { nullable: false, onDelete: 'CASCADE' })
+  @ManyToOne(() => WorkType, (workType) => workType.completedWorks, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'work_type_id' })
   workType: WorkType;
 

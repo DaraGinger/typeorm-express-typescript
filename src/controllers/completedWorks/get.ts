@@ -1,13 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
 
-import { CompletedWork } from 'orm/entities/completedWorks/CompletedWork';
 import { CustomError } from 'utils/response/custom-error/CustomError';
+
+import { completedWorkWithRelationsQuery } from './queries';
 
 export const show = async (req: Request, res: Response, next: NextFunction) => {
   const id = req.params.id;
   try {
-    const completedWork = await getRepository(CompletedWork).findOne(id, { relations: ['worker', 'workType'] });
+    const completedWork = await completedWorkWithRelationsQuery().where('completedWork.id = :id', { id }).getOne();
     if (!completedWork) {
       return next(
         new CustomError(404, 'General', `Completed work with id:${id} not found.`, ['Completed work not found.']),
