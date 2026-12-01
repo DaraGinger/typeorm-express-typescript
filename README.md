@@ -12,12 +12,6 @@ CompletedWork — WorkType: багато до одного. Кожен запи�
 
 2. Перелік реалізованих API-ендпоінтів
 
-Усі шляхи мають префікс /v1.
-
-Авторизація:
-
-POST /v1/auth/login — вхід, отримання JWT-токена
-
 WorkType:
 GET /v1/work-types — отримати список видів робіт разом із виконаними роботами
 <img width="1091" height="955" alt="image" src="https://github.com/user-attachments/assets/4c3ccc05-2ce6-45c6-a9af-b1c541543bf5" />
