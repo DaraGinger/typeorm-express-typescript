@@ -13,7 +13,6 @@ export class WorkType {
   @Column('decimal', { precision: 10, scale: 2, default: 0 })
   price: number;
 
-  // Зворотна сторона зв'язку: усі виконання цього виду робіт
   @OneToMany(() => CompletedWork, (completedWork) => completedWork.workType)
   completedWorks: CompletedWork[];
 }

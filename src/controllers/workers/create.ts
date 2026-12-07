@@ -1,18 +1,12 @@
-import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
+import { Request, Response } from 'express';
 
-import { Worker } from 'orm/entities/workers/Worker';
-import { CustomError } from 'utils/response/custom-error/CustomError';
+import { WorkerResponseDTO } from '../../dto/WorkerResponseDTO';
+import { WorkerService } from '../../services/WorkerService';
 
 import { pickWorkerFields } from './pickWorkerFields';
 
-export const create = async (req: Request, res: Response, next: NextFunction) => {
-  const repo = getRepository(Worker);
-  try {
-    const worker = repo.create(pickWorkerFields(req.body));
-    await repo.save(worker);
-    res.customSuccess(201, 'Worker successfully created.', worker);
-  } catch (err) {
-    return next(new CustomError(400, 'Raw', `Worker can't be created.`, null, err));
-  }
+export const create = async (req: Request, res: Response) => {
+  const workerService = new WorkerService();
+  const worker = await workerService.create(pickWorkerFields(req.body));
+  res.customSuccess(201, 'Worker successfully created.', new WorkerResponseDTO(worker));
 };

@@ -1,14 +1,14 @@
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response } from 'express';
 
-import { CustomError } from 'utils/response/custom-error/CustomError';
+import { WorkerResponseDTO } from '../../dto/WorkerResponseDTO';
+import { WorkerService } from '../../services/WorkerService';
 
-import { workerWithRelationsQuery } from './queries';
-
-export const list = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const workers = await workerWithRelationsQuery().getMany();
-    res.customSuccess(200, 'List of workers.', workers);
-  } catch (err) {
-    return next(new CustomError(400, 'Raw', `Can't retrieve list of workers.`, null, err));
-  }
+export const list = async (req: Request, res: Response) => {
+  const workerService = new WorkerService();
+  const workers = await workerService.findAll();
+  res.customSuccess(
+    200,
+    'List of workers.',
+    workers.map((worker) => new WorkerResponseDTO(worker)),
+  );
 };

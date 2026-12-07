@@ -1,28 +1,11 @@
-import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
+import { Request, Response } from 'express';
 
-import { CompletedWork } from 'orm/entities/completedWorks/CompletedWork';
-import { CustomError } from 'utils/response/custom-error/CustomError';
+import { CompletedWorkResponseDTO } from '../../dto/CompletedWorkResponseDTO';
+import { CompletedWorkService } from '../../services/CompletedWorkService';
 
-export const edit = async (req: Request, res: Response, next: NextFunction) => {
-  const id = req.params.id;
+export const edit = async (req: Request, res: Response) => {
   const { workerId, workTypeId, volume } = req.body;
-  const repo = getRepository(CompletedWork);
-  try {
-    const completedWork = await repo.findOne(id);
-    if (!completedWork) {
-      return next(
-        new CustomError(404, 'General', `Completed work with id:${id} not found.`, ['Completed work not found.']),
-      );
-    }
-    // оновлюємо тільки ті поля, які прийшли
-    if (workerId !== undefined) completedWork.workerId = workerId;
-    if (workTypeId !== undefined) completedWork.workTypeId = workTypeId;
-    if (volume !== undefined) completedWork.volume = volume;
-
-    await repo.save(completedWork);
-    res.customSuccess(200, 'Completed work successfully saved.', completedWork);
-  } catch (err) {
-    return next(new CustomError(409, 'Raw', `Completed work with id:${id} can't be saved.`, null, err));
-  }
+  const completedWorkService = new CompletedWorkService();
+  const completedWork = await completedWorkService.update(req.params.id, { workerId, workTypeId, volume });
+  res.customSuccess(200, 'Completed work successfully saved.', new CompletedWorkResponseDTO(completedWork));
 };

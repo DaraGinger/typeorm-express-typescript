@@ -44,7 +44,6 @@ export class Worker {
   @Column({ type: 'date', nullable: true })
   terminationDate: string;
 
-  // Зворотна сторона зв'язку: усі роботи, виконані цим робітником
   @OneToMany(() => CompletedWork, (completedWork) => completedWork.worker)
   completedWorks: CompletedWork[];
 }

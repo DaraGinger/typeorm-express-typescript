@@ -1,86 +1,77 @@
 import { Request } from 'express';
-import { getRepository } from 'typeorm';
 import validator from 'validator';
 
-import { User } from 'orm/entities/users/User';
-import { POSITIONS, PAYMENT_TYPES } from 'orm/entities/workers/types';
-import { Worker } from 'orm/entities/workers/Worker';
-import { ErrorValidation } from 'utils/response/custom-error/types';
+import { AppError } from '../../../errors/AppError';
+import { POSITIONS, PAYMENT_TYPES } from '../../../orm/entities/workers/types';
+import { WorkerService } from '../../../services/WorkerService';
+import { DATE_OPTIONS, isSent, toStr } from '../helpers';
 
-const isEmptyValue = (value: unknown) => value === undefined || value === null || value === '';
-const isValidDate = (value: unknown) =>
-  typeof value === 'string' && validator.isDate(value, { format: 'YYYY-MM-DD', strictMode: true });
+const REQUIRED_FIELDS = ['firstName', 'lastName', 'position', 'paymentType', 'rate', 'hireDate'];
+const PHONE_PATTERN = /^\+?[0-9\s\-()]{7,20}$/;
 
-// isCreate = true — обов'язкові поля мають бути в запиті;
-// isCreate = false (редагування) — перевіряємо тільки ті поля, що прийшли
-export const validateWorker = async (req: Request, isCreate: boolean): Promise<ErrorValidation[]> => {
+export const validateWorker = async (req: Request, isCreate: boolean): Promise<void> => {
   const body = req.body;
-  const errors: ErrorValidation[] = [];
-  const has = (field: string) => !isEmptyValue(body[field]);
+  const shouldCheck = (field: string) => isCreate || isSent(body[field]);
+  const has = (field: string) => !validator.isEmpty(toStr(body[field]));
 
-  const required = ['firstName', 'lastName', 'position', 'paymentType', 'rate', 'hireDate'];
-  required.forEach((field) => {
-    if (isCreate ? !has(field) : body[field] !== undefined && !has(field)) {
-      errors.push({ [field]: `${field} is required` });
+  REQUIRED_FIELDS.forEach((field) => {
+    if (shouldCheck(field) && !has(field)) {
+      throw new AppError(`${field} is required`);
     }
   });
 
   ['firstName', 'lastName', 'middleName'].forEach((field) => {
-    if (has(field) && String(body[field]).length > 50) {
-      errors.push({ [field]: `${field} must be at most 50 characters` });
+    if (has(field) && !validator.isLength(toStr(body[field]), { max: 50 })) {
+      throw new AppError(`${field} must be at most 50 characters`);
     }
   });
 
-  if (has('phoneNumber') && !/^\+?[0-9\s\-()]{7,20}$/.test(String(body.phoneNumber))) {
-    errors.push({ phoneNumber: 'Phone number is invalid (7–20 digits, may start with +)' });
+  if (has('phoneNumber') && !validator.matches(toStr(body.phoneNumber), PHONE_PATTERN)) {
+    throw new AppError('Phone number is invalid (7–20 digits, may start with +)');
   }
 
-  if (has('position') && !POSITIONS.includes(body.position)) {
-    errors.push({ position: `Position must be one of: ${POSITIONS.join(', ')}` });
+  if (has('position') && !validator.isIn(toStr(body.position), [...POSITIONS])) {
+    throw new AppError(`Position must be one of: ${POSITIONS.join(', ')}`);
   }
 
-  if (has('paymentType') && !PAYMENT_TYPES.includes(body.paymentType)) {
-    errors.push({ paymentType: `Payment type must be one of: ${PAYMENT_TYPES.join(', ')}` });
+  if (has('paymentType') && !validator.isIn(toStr(body.paymentType), [...PAYMENT_TYPES])) {
+    throw new AppError(`Payment type must be one of: ${PAYMENT_TYPES.join(', ')}`);
   }
 
-  if (has('rate') && (isNaN(Number(body.rate)) || Number(body.rate) < 0)) {
-    errors.push({ rate: 'Rate must be a non-negative number' });
+  if (has('rate') && !validator.isFloat(toStr(body.rate), { min: 0 })) {
+    throw new AppError('Rate must be a number greater than or equal to 0');
   }
 
-  if (has('hireDate') && !isValidDate(body.hireDate)) {
-    errors.push({ hireDate: 'Hire date must be in format YYYY-MM-DD' });
+  if (has('hireDate') && !validator.isDate(toStr(body.hireDate), DATE_OPTIONS)) {
+    throw new AppError('Hire date must be in format YYYY-MM-DD');
   }
-  if (has('terminationDate') && !isValidDate(body.terminationDate)) {
-    errors.push({ terminationDate: 'Termination date must be in format YYYY-MM-DD' });
+  if (has('terminationDate') && !validator.isDate(toStr(body.terminationDate), DATE_OPTIONS)) {
+    throw new AppError('Termination date must be in format YYYY-MM-DD');
   }
 
-  // Дата звільнення не може бути раніше дати прийому
-  let hireDate = body.hireDate;
-  let terminationDate = body.terminationDate;
-  const workerId = req.params.id;
+  let hireDate = toStr(body.hireDate);
+  let terminationDate = toStr(body.terminationDate);
   if (!isCreate && (has('hireDate') || has('terminationDate'))) {
-    const existing = await getRepository(Worker).findOne(workerId);
-    hireDate = has('hireDate') ? hireDate : existing?.hireDate;
-    terminationDate = body.terminationDate !== undefined ? terminationDate : existing?.terminationDate;
+    const existing = await new WorkerService().findById(req.params.id);
+    hireDate = has('hireDate') ? hireDate : toStr(existing?.hireDate);
+    terminationDate = isSent(body.terminationDate) ? terminationDate : toStr(existing?.terminationDate);
   }
-  if (isValidDate(hireDate) && isValidDate(terminationDate) && terminationDate < hireDate) {
-    errors.push({ terminationDate: 'Termination date cannot be earlier than hire date' });
+  if (hireDate && terminationDate && terminationDate < hireDate) {
+    throw new AppError('Termination date cannot be earlier than hire date');
   }
 
-  // userId: користувач має існувати і ще не бути прив'язаним до іншого працівника
   if (has('userId')) {
+    if (!validator.isInt(toStr(body.userId), { min: 1 })) {
+      throw new AppError('userId must be a positive integer');
+    }
     const userId = Number(body.userId);
-    if (!Number.isInteger(userId)) {
-      errors.push({ userId: 'userId must be an integer' });
-    } else if (!(await getRepository(User).findOne(userId))) {
-      errors.push({ userId: `User with id:${userId} doesn't exist` });
-    } else {
-      const linked = await getRepository(Worker).findOne({ where: { userId } });
-      if (linked && String(linked.id) !== String(workerId)) {
-        errors.push({ userId: `User with id:${userId} is already linked to worker id:${linked.id}` });
-      }
+    const workerService = new WorkerService();
+    if (!(await workerService.userExists(userId))) {
+      throw new AppError(`User with id:${userId} doesn't exist`);
+    }
+    const linkedWorker = await workerService.findByUserId(userId);
+    if (linkedWorker && String(linkedWorker.id) !== String(req.params.id)) {
+      throw new AppError(`User with id:${userId} is already linked to worker id:${linkedWorker.id}`);
     }
   }
-
-  return errors;
 };

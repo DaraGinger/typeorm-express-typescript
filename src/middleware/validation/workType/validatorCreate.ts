@@ -1,24 +1,25 @@
 import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
+import validator from 'validator';
 
-import { WorkType } from 'orm/entities/workType/WorkType';
-import { CustomError } from 'utils/response/custom-error/CustomError';
-import { ErrorValidation } from 'utils/response/custom-error/types';
+import { AppError } from '../../../errors/AppError';
+import { WorkTypeService } from '../../../services/WorkTypeService';
+import { toStr } from '../helpers';
 
-export const validatorCreate = async (req: Request, res: Response, next: NextFunction) => {
+export async function validatorCreate(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const { name, price } = req.body;
-  const errorsValidation: ErrorValidation[] = [];
 
-  if (!name) errorsValidation.push({ name: 'Name is required' });
-  if (price !== undefined && (isNaN(Number(price)) || Number(price) < 0)) {
-    errorsValidation.push({ price: 'Price must be a non-negative number' });
+  if (validator.isEmpty(toStr(name))) {
+    throw new AppError('Work type name is required');
   }
-  if (name && (await getRepository(WorkType).findOne({ name }))) {
-    errorsValidation.push({ name: `Work type '${name}' already exists` });
+  if (!validator.isLength(toStr(name), { max: 100 })) {
+    throw new AppError('Work type name must be at most 100 characters');
+  }
+  if (price !== undefined && !validator.isFloat(toStr(price), { min: 0 })) {
+    throw new AppError('Price must be a number greater than or equal to 0');
+  }
+  if (await new WorkTypeService().isNameTaken(String(name))) {
+    throw new AppError(`Work type '${name}' already exists`);
   }
 
-  if (errorsValidation.length !== 0) {
-    return next(new CustomError(400, 'Validation', 'Create work type validation error', null, null, errorsValidation));
-  }
   return next();
-};
+}

@@ -1,46 +1,44 @@
 import { Request } from 'express';
-import { getRepository } from 'typeorm';
+import validator from 'validator';
 
-import { Worker } from 'orm/entities/workers/Worker';
-import { WorkType } from 'orm/entities/workType/WorkType';
-import { ErrorValidation } from 'utils/response/custom-error/types';
+import { AppError } from '../../../errors/AppError';
+import { WorkerService } from '../../../services/WorkerService';
+import { WorkTypeService } from '../../../services/WorkTypeService';
+import { isSent, toStr } from '../helpers';
 
-const isEmptyValue = (value: unknown) => value === undefined || value === null || value === '';
-
-// isCreate = true — усі поля обов'язкові;
-// isCreate = false (редагування) — перевіряємо тільки ті поля, що прийшли
-export const validateCompletedWork = async (req: Request, isCreate: boolean): Promise<ErrorValidation[]> => {
+export const validateCompletedWork = async (req: Request, isCreate: boolean): Promise<void> => {
   const { workerId, workTypeId, volume } = req.body;
-  const errors: ErrorValidation[] = [];
-  const shouldCheck = (value: unknown) => isCreate || value !== undefined;
 
-  if (shouldCheck(workerId)) {
-    if (isEmptyValue(workerId)) {
-      errors.push({ workerId: 'workerId is required' });
-    } else if (!Number.isInteger(Number(workerId))) {
-      errors.push({ workerId: 'workerId must be an integer' });
-    } else if (!(await getRepository(Worker).findOne(Number(workerId)))) {
-      errors.push({ workerId: `Worker with id:${workerId} doesn't exist` });
+  if (isCreate || isSent(workerId)) {
+    if (validator.isEmpty(toStr(workerId))) {
+      throw new AppError('workerId is required');
+    }
+    if (!validator.isInt(toStr(workerId), { min: 1 })) {
+      throw new AppError('workerId must be a positive integer');
+    }
+    if (!(await new WorkerService().exists(Number(workerId)))) {
+      throw new AppError(`Worker with id:${workerId} doesn't exist`);
     }
   }
 
-  if (shouldCheck(workTypeId)) {
-    if (isEmptyValue(workTypeId)) {
-      errors.push({ workTypeId: 'workTypeId is required' });
-    } else if (!Number.isInteger(Number(workTypeId))) {
-      errors.push({ workTypeId: 'workTypeId must be an integer' });
-    } else if (!(await getRepository(WorkType).findOne(Number(workTypeId)))) {
-      errors.push({ workTypeId: `Work type with id:${workTypeId} doesn't exist` });
+  if (isCreate || isSent(workTypeId)) {
+    if (validator.isEmpty(toStr(workTypeId))) {
+      throw new AppError('workTypeId is required');
+    }
+    if (!validator.isInt(toStr(workTypeId), { min: 1 })) {
+      throw new AppError('workTypeId must be a positive integer');
+    }
+    if (!(await new WorkTypeService().exists(Number(workTypeId)))) {
+      throw new AppError(`Work type with id:${workTypeId} doesn't exist`);
     }
   }
 
-  if (shouldCheck(volume)) {
-    if (isEmptyValue(volume)) {
-      errors.push({ volume: 'volume is required' });
-    } else if (isNaN(Number(volume)) || Number(volume) <= 0) {
-      errors.push({ volume: 'Volume must be a positive number' });
+  if (isCreate || isSent(volume)) {
+    if (validator.isEmpty(toStr(volume))) {
+      throw new AppError('volume is required');
+    }
+    if (!validator.isFloat(toStr(volume), { gt: 0 })) {
+      throw new AppError('Volume must be a number greater than 0');
     }
   }
-
-  return errors;
 };

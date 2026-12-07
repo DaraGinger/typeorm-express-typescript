@@ -1,18 +1,10 @@
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response } from 'express';
 
-import { CustomError } from 'utils/response/custom-error/CustomError';
+import { WorkerResponseDTO } from '../../dto/WorkerResponseDTO';
+import { WorkerService } from '../../services/WorkerService';
 
-import { workerWithRelationsQuery } from './queries';
-
-export const show = async (req: Request, res: Response, next: NextFunction) => {
-  const id = req.params.id;
-  try {
-    const worker = await workerWithRelationsQuery().where('worker.id = :id', { id }).getOne();
-    if (!worker) {
-      return next(new CustomError(404, 'General', `Worker with id:${id} not found.`, ['Worker not found.']));
-    }
-    res.customSuccess(200, 'Worker found', worker);
-  } catch (err) {
-    return next(new CustomError(400, 'Raw', 'Error', null, err));
-  }
+export const show = async (req: Request, res: Response) => {
+  const workerService = new WorkerService();
+  const worker = await workerService.findOne(req.params.id);
+  res.customSuccess(200, 'Worker found', new WorkerResponseDTO(worker));
 };

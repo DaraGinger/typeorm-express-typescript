@@ -1,17 +1,11 @@
-import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
+import { Request, Response } from 'express';
 
-import { WorkType } from 'orm/entities/workType/WorkType';
-import { CustomError } from 'utils/response/custom-error/CustomError';
+import { WorkTypeResponseDTO } from '../../dto/WorkTypeResponseDTO';
+import { WorkTypeService } from '../../services/WorkTypeService';
 
-export const create = async (req: Request, res: Response, next: NextFunction) => {
+export const create = async (req: Request, res: Response) => {
   const { name, price } = req.body;
-  const repo = getRepository(WorkType);
-  try {
-    const workType = repo.create({ name, price });
-    await repo.save(workType);
-    res.customSuccess(201, 'Work type successfully created.', workType);
-  } catch (err) {
-    return next(new CustomError(400, 'Raw', `Work type '${name}' can't be created.`, null, err));
-  }
+  const workTypeService = new WorkTypeService();
+  const workType = await workTypeService.create({ name, price });
+  res.customSuccess(201, 'Work type successfully created.', new WorkTypeResponseDTO(workType));
 };

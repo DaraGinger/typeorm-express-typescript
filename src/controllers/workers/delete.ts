@@ -1,24 +1,10 @@
-import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
+import { Request, Response } from 'express';
 
-import { Worker } from 'orm/entities/workers/Worker';
-import { CustomError } from 'utils/response/custom-error/CustomError';
+import { WorkerResponseDTO } from '../../dto/WorkerResponseDTO';
+import { WorkerService } from '../../services/WorkerService';
 
-export const destroy = async (req: Request, res: Response, next: NextFunction) => {
-  const id = req.params.id;
-  const repo = getRepository(Worker);
-  try {
-    const worker = await repo.findOne(id);
-    if (!worker) {
-      return next(new CustomError(404, 'General', 'Not Found', [`Worker with id:${id} doesn't exist.`]));
-    }
-    await repo.delete(id);
-    res.customSuccess(200, 'Worker successfully deleted.', {
-      id: worker.id,
-      firstName: worker.firstName,
-      lastName: worker.lastName,
-    });
-  } catch (err) {
-    return next(new CustomError(400, 'Raw', 'Error', null, err));
-  }
+export const destroy = async (req: Request, res: Response) => {
+  const workerService = new WorkerService();
+  const worker = await workerService.delete(req.params.id);
+  res.customSuccess(200, 'Worker successfully deleted.', new WorkerResponseDTO(worker));
 };
