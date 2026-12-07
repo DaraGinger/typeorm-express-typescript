@@ -1,0 +1,559 @@
+{
+  "info": {
+    "_postman_id": "2ff98353-70eb-45ce-9e04-f045e9d3f9a5",
+    "name": "Construction API — Work Types, Workers, Completed Works",
+    "description": "CRUD requests for work types, workers and completed works.\n\nStart with \"Auth → Login as administrator\": the token is saved automatically and used by all other requests. \"Create\" requests save the new record's id to collection variables (workTypeId, workerId, completedWorkId), so the following requests pick it up automatically.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "apiUrl",
+      "value": "http://localhost:4000/v1"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "workTypeId",
+      "value": "1"
+    },
+    {
+      "key": "workerId",
+      "value": "1"
+    },
+    {
+      "key": "completedWorkId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login as administrator",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/auth/login",
+              "host": ["{{apiUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@admin.com\",\n  \"password\": \"pass1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Saves the token to {{accessToken}}. The token expires in 15 minutes — if requests start returning 401, run this request again."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "// The server returns \"Bearer <token>\"; Bearer Token auth adds the prefix itself",
+                  "pm.collectionVariables.set('accessToken', json.data.replace('Bearer ', ''));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Work Types",
+      "item": [
+        {
+          "name": "Create work type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/work-types",
+              "host": ["{{apiUrl}}"],
+              "path": ["work-types"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Wall plastering\",\n  \"price\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('workTypeId', json.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all work types",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/work-types",
+              "host": ["{{apiUrl}}"],
+              "path": ["work-types"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Includes related data (completedWorks)', () => json.data.forEach((item) => { pm.expect(item).to.have.property('completedWorks'); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get work type by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/work-types/{{workTypeId}}",
+              "host": ["{{apiUrl}}"],
+              "path": ["work-types", "{{workTypeId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Includes related data (completedWorks)', () => { pm.expect(json.data).to.have.property('completedWorks'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update work type",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/work-types/{{workTypeId}}",
+              "host": ["{{apiUrl}}"],
+              "path": ["work-types", "{{workTypeId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 280\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete work type",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/work-types/{{workTypeId}}",
+              "host": ["{{apiUrl}}"],
+              "path": ["work-types", "{{workTypeId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Workers",
+      "item": [
+        {
+          "name": "Create worker",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/workers",
+              "host": ["{{apiUrl}}"],
+              "path": ["workers"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Ivan\",\n  \"lastName\": \"Petrenko\",\n  \"middleName\": \"Olehovych\",\n  \"phoneNumber\": \"+380501234567\",\n  \"position\": \"MASON\",\n  \"paymentType\": \"HOURLY\",\n  \"rate\": 180,\n  \"hireDate\": \"2026-03-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "position: FOREMAN, MASON, CARPENTER, ELECTRICIAN, PLUMBER, PAINTER, WELDER, LABORER\npaymentType: HOURLY, DAILY, MONTHLY, PIECEWORK\nuserId is optional — the id of an existing user."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('workerId', json.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all workers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/workers",
+              "host": ["{{apiUrl}}"],
+              "path": ["workers"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Includes related data (user, completedWorks)', () => json.data.forEach((item) => { pm.expect(item).to.have.property('user'); pm.expect(item).to.have.property('completedWorks'); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get worker by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/workers/{{workerId}}",
+              "host": ["{{apiUrl}}"],
+              "path": ["workers", "{{workerId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Includes related data (user, completedWorks)', () => { pm.expect(json.data).to.have.property('user'); pm.expect(json.data).to.have.property('completedWorks'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update worker",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/workers/{{workerId}}",
+              "host": ["{{apiUrl}}"],
+              "path": ["workers", "{{workerId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"position\": \"FOREMAN\",\n  \"rate\": 220\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete worker",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/workers/{{workerId}}",
+              "host": ["{{apiUrl}}"],
+              "path": ["workers", "{{workerId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Completed Works",
+      "item": [
+        {
+          "name": "Create completed work",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/completed-works",
+              "host": ["{{apiUrl}}"],
+              "path": ["completed-works"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workerId\": {{workerId}},\n  \"workTypeId\": {{workTypeId}},\n  \"volume\": 35.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Uses the worker and work type ids saved by the \"Create\" requests."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('completedWorkId', json.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all completed works",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/completed-works",
+              "host": ["{{apiUrl}}"],
+              "path": ["completed-works"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Includes related data (worker, workType)', () => json.data.forEach((item) => { pm.expect(item).to.have.property('worker'); pm.expect(item).to.have.property('workType'); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get completed work by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/completed-works/{{completedWorkId}}",
+              "host": ["{{apiUrl}}"],
+              "path": ["completed-works", "{{completedWorkId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Includes related data (worker, workType)', () => { pm.expect(json.data).to.have.property('worker'); pm.expect(json.data).to.have.property('workType'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update completed work",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{apiUrl}}/completed-works/{{completedWorkId}}",
+              "host": ["{{apiUrl}}"],
+              "path": ["completed-works", "{{completedWorkId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"volume\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete completed work",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{apiUrl}}/completed-works/{{completedWorkId}}",
+              "host": ["{{apiUrl}}"],
+              "path": ["completed-works", "{{completedWorkId}}"]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
