@@ -1,4 +1,4 @@
-
+Розділ 1
 1. Реалізовані сутності та їхні зв'язки
    
 User (users) — користувач системи. Містить email, пароль (у хешованому вигляді), ім'я, роль (ADMINISTRATOR / STANDARD), мову та біографію.
@@ -66,5 +66,96 @@ PATCH /v1/completed-works/:id — оновити запис
 
 DELETE /v1/completed-works/:id — видалити запис
 <img width="1176" height="553" alt="image" src="https://github.com/user-attachments/assets/b5d12168-3050-457a-ab43-80f49211b3ba" />
+
+
+Розділ 2
+1. Роль кожного шару
+
+Middleware (валідація) перевіряє вхідні дані ще до того, як вони потраплять до контролера. Валідатори (src/middleware/validation/) перевіряють req.body функціями бібліотеки validator (isEmpty, isFloat, isInt, isIn, isDate, isLength, matches). Якщо дані некоректні, валідатор викидає AppError, і клієнт отримує відповідь 400 Bad Request з описом помилки. До контролера такий запит не доходить. Якщо помилок немає, валідатор викликає next() і передає запит далі. Перевірки, яким потрібна база даних (наприклад, чи не зайнята назва виду робіт або чи існує робітник), валідатор робить через методи сервісу, а не напряму через репозиторій.
+
+Приклад валідатора:
+src/middleware/validation/workType/validatorCreate.ts
+<img width="922" height="578" alt="image" src="https://github.com/user-attachments/assets/b8a3abc7-d5e7-42b2-90b0-1bf2c50a1afe" />
+
+Controller (оркестрація) працює з HTTP і не містить бізнес-логіки. Контролер (src/controllers/) бере дані із запиту (req.params, req.body), створює екземпляр потрібного сервісу і викликає його метод. Отриману entity він перетворює на ResponseDTO і надсилає відповідь клієнту з потрібним HTTP-статусом. Контролер не звертається до бази даних і не знає, як влаштовані таблиці.
+
+Приклад контролера:
+src/controllers/workType/get.ts
+<img width="747" height="310" alt="image" src="https://github.com/user-attachments/assets/7c408b5b-6620-4af4-8dc4-990c0d5afa0b" />
+
+Приклад DTO:
+src/dto/WorkTypeResponseDTO.ts
+<img width="823" height="645" alt="image" src="https://github.com/user-attachments/assets/9c57fb2e-9742-4728-9443-7d86499689c2" />
+
+Service (бізнес-логіка) містить усю логіку роботи з конкретною сутністю. Для кожної сутності створено окремий сервіс-клас (src/services/WorkTypeService.ts, WorkerService.ts, CompletedWorkService.ts) з методами findAll, findOne, create, update та delete. Сервіс будує запити з join-ами пов'язаних таблиць, перевіряє, чи існує запис, і викидає AppError з кодом 404 Not Found, якщо запис не знайдено. Лише сервіс працює з репозиторієм.
+
+Приклад сервісу:
+src/services/WorkTypeService.ts
+<img width="922" height="893" alt="image" src="https://github.com/user-attachments/assets/8813737b-715c-44b1-9ce4-4162ac1a3505" />
+
+Repository (доступ до даних) відповідає за роботу з таблицею в базі даних. Репозиторій надає TypeORM (getRepository(Entity)), і він виконує SQL-запити: пошук, збереження, видалення. Сервіс отримує репозиторій своєї сутності і через нього читає та змінює дані.
+
+Обробку помилок зроблено централізовано. Помилки, викинуті в будь-якому шарі, перехоплює обгортка asyncHandler і передає в errorHandler. Той формує відповідь з потрібним кодом: 400 для валідації, 404 для відсутнього запису, 500 для непередбачених помилок.
+
+
+WorkType:
+POST /v1/work-types
+<img width="1077" height="625" alt="image" src="https://github.com/user-attachments/assets/3ec52fdd-a163-4e8c-8868-686690b78c01" />
+
+<img width="1357" height="796" alt="image" src="https://github.com/user-attachments/assets/373ac592-428a-4749-b6b7-d3831bfb1cea" />
+
+GET /v1/work-types
+<img width="1018" height="882" alt="image" src="https://github.com/user-attachments/assets/d37986ed-4d1f-4308-8256-9c81924670ef" />
+
+GET /v1/work-types/:id
+<img width="1017" height="616" alt="image" src="https://github.com/user-attachments/assets/7f5f39f2-3696-4db1-8a68-049fb0e4d08c" />
+
+PATCH /v1/work-types/:id 
+<img width="1067" height="830" alt="image" src="https://github.com/user-attachments/assets/0ee899f3-b777-48aa-9919-fdbbf380dc5b" />
+
+<img width="1368" height="838" alt="image" src="https://github.com/user-attachments/assets/22219e84-77c0-40ba-89a1-81c4f2426356" />
+
+DELETE /v1/work-types/:id 
+<img width="1128" height="626" alt="image" src="https://github.com/user-attachments/assets/519102a5-c62c-4bb9-8bb2-66fd7062b5fc" />
+
+
+Worker:
+GET /v1/workers
+<img width="865" height="856" alt="image" src="https://github.com/user-attachments/assets/7afcc598-dd7e-4149-a270-9ed0e9e5b35f" />
+
+GET /v1/workers/:id 
+<img width="1065" height="838" alt="image" src="https://github.com/user-attachments/assets/41941c31-98cb-4306-a2b1-011eec5c74c1" />
+
+POST /v1/workers 
+<img width="1062" height="857" alt="image" src="https://github.com/user-attachments/assets/2892a8d6-a956-40f0-812f-72c1a288edf8" />
+
+<img width="1418" height="872" alt="image" src="https://github.com/user-attachments/assets/19339a7f-e3e7-4105-b290-bee5a17b0fbe" />
+
+PATCH /v1/workers/:id
+<img width="1122" height="866" alt="image" src="https://github.com/user-attachments/assets/3799c5bb-617a-46b6-b05f-ac2509bad3d9" />
+
+<img width="1383" height="860" alt="image" src="https://github.com/user-attachments/assets/b412211a-3fef-4060-9abc-1c7da3639961" />
+
+DELETE /v1/workers/:id
+<img width="1175" height="870" alt="image" src="https://github.com/user-attachments/assets/68387d2e-5a8d-414a-ba66-fadf9f986235" />
+
+CompletedWork:
+GET /v1/completed-works
+<img width="967" height="856" alt="image" src="https://github.com/user-attachments/assets/0f1341cf-abd6-4c12-b2a7-3fbb124c64de" />
+
+GET /v1/completed-works/:id
+<img width="1193" height="695" alt="image" src="https://github.com/user-attachments/assets/a1d7ef3b-93b3-4a23-a1f3-534e0ad80118" />
+
+POST /v1/completed-works
+<img width="1190" height="827" alt="image" src="https://github.com/user-attachments/assets/e0a45546-8b23-4d5e-9975-fa3b76779b42" />
+
+<img width="1343" height="797" alt="image" src="https://github.com/user-attachments/assets/c7afeefb-072e-4209-9550-235158db1266" />
+
+PATCH /v1/completed-works/:id
+<img width="1178" height="790" alt="image" src="https://github.com/user-attachments/assets/2ae495a6-a763-40d3-a783-ddb7bc378fea" />
+
+DELETE /v1/completed-works/:id
+<img width="1100" height="627" alt="image" src="https://github.com/user-attachments/assets/63ce81f0-8020-4824-8877-252708cce86e" />
+
 
 
